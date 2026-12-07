@@ -104,6 +104,13 @@
   var FLAT = { blanket: 1, baby: 1, throw: 1, scarf: 1, custom: 1 };
   var CLS = [[0, "#0 Lace"], [1, "#1 Super Fine"], [2, "#2 Fine"], [3, "#3 Light / DK"], [4, "#4 Medium / Worsted"], [5, "#5 Bulky"], [6, "#6 Super Bulky"], [7, "#7 Jumbo"]];
   var NPAL = 8; // stripe colors come from --es-c1 ... --es-c8, set by the page theme
+  // Launch gate (BD3 ruling and Reviewer C2, 8 Dec 2026; Phil: "launch thin on BD3's terms").
+  // "From a size" gives a number only when the weight x craft cell passed held-out test 2
+  // (2+ unseen patterns inside, none outside) AND the project passed its own gate.
+  // Everything else points to swatch and swap, which use the knitter's or the maker's own numbers.
+  var GATE = { cells: { "6-knit": "Checked against 2 Bernat Blanket patterns we had not used to set the figures; both were inside.",
+                        "5-knit": "This weight's figures are scaled from the weights we tested, then checked against 2 Lion Brand Hue + Me patterns we had not used; both were inside." },
+               projects: { "throw": 1 } };
   var MODES = [["size", "From a size"], ["swatch", "From my swatch"], ["swap", "Swap a pattern's yarn"]];
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function n(v) { var x = parseFloat(String(v).replace(/[^0-9.]/g, "")); return isFinite(x) ? x : 0; }
@@ -236,13 +243,21 @@
         var r2 = ES.fromSwatch({ project: p, w: w, l: l, sw: n($("sw").value), sh: n($("sh").value), sg: n($("sg").value), yd: y.yd, g: y.g });
         if (!r2) { box.innerHTML = preview(p, w, l) + '<p class="es-wait">' + (!y.picked ? waitMsg(y) : !(n($("sw").value) && n($("sh").value) && n($("sg").value)) ? "Enter your swatch's size and weight." : "Add yards and grams per skein from the label.") + "</p>"; return; }
         ydLo = ydHi = r2.yards;
-        note = "From your swatch: " + fmt(r2.area) + " sq in of fabric &divide; " + fmt(n($("sw").value) * n($("sh").value)) + " sq in of swatch &times; " + n($("sg").value) + " g = " + fmt(r2.grams) + " g, at " + fmt(y.yd) + " yd per " + fmt(y.g) + " g. " + y.src + " It's your own measurement, so it reflects your tension and stitch.";
+        note = "From your swatch: " + fmt(r2.area) + " sq in of fabric &divide; " + fmt(n($("sw").value) * n($("sh").value)) + " sq in of swatch &times; " + n($("sg").value) + " g = " + fmt(r2.grams) + " g, at " + fmt(y.yd) + " yd per " + fmt(y.g) + " g. " + y.src + " It uses your own yarn, stitch and tension.";
       } else {
+        var cell = y.cls + "-" + craft;
+        if (!GATE.cells[cell] || !GATE.projects[p]) {
+          box.innerHTML = preview(p, w, l) + '<p class="es-big">No tested estimate yet</p><p class="es-sub">' +
+            (GATE.cells[cell] ? "We have not yet checked size-based estimates for this project against enough maker patterns."
+              : "We have not yet checked size-based estimates for #" + y.cls + " weight, " + craft + ", against enough maker patterns.") +
+            ' Rather than guess, use one of these. Both work from real numbers:</p><p class="es-alt"><button type="button" data-mode="swatch">From my swatch</button> <button type="button" data-mode="swap">Swap a pattern\'s yarn</button></p>' +
+            '<p class="es-buf">Our test results, including the misses, are on <a href="/how-we-estimate">how we estimate</a>.</p>';
+          return;
+        }
         var r = ES.estimate({ cls: y.cls, craft: craft, project: p, w: w, l: l, yd: y.yd, g: y.g });
         ydLo = r.ydLo; ydHi = r.ydHi;
         note = fmt(r.area) + " sq in of fabric &times; " + r.dLo.toFixed(2) + "&ndash;" + r.dHi.toFixed(2) + " yd per sq in for #" + y.cls + " weight, " + craft + ". " +
-          (r.tested ? "These figures come from Lion Brand patterns we checked against the maker's stated ball counts." : "We have not tested this weight yet; the figures are scaled from the weights we tested.") + " " + y.src;
-        if (!r.tested || M.tested_projects.indexOf(p) < 0) flag = '<p class="es-flag">Not yet tested against maker patterns for this ' + (r.tested ? "project" : "weight") + ". Treat it as a rough guide and check your pattern.</p>";
+          (r.tested ? "These figures come from Lion Brand patterns, set from the balls each maker says to buy. " : "") + GATE.cells[cell] + " " + y.src;
       }
       h += preview(p, w, l);
       if (!y.yd) {
