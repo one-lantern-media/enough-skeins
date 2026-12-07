@@ -108,8 +108,8 @@
   // "From a size" gives a number only when the weight x craft cell passed held-out test 2
   // (2+ unseen patterns inside, none outside) AND the project passed its own gate.
   // Everything else points to swatch and swap, which use the knitter's or the maker's own numbers.
-  var GATE = { cells: { "6-knit": "Checked against 2 Bernat Blanket patterns we had not used to set the figures; both were inside.",
-                        "5-knit": "This weight's figures are scaled from the weights we tested, then checked against 2 Lion Brand Hue + Me patterns we had not used; both were inside." },
+  var GATE = { cells: { "6-knit": "Checked against 2 Bernat patterns in Bernat Blanket yarn that we had not used to set the figures; both were inside.",
+                        "5-knit": "This weight's figures are scaled from the weights we tested, then checked against 2 Lion Brand Hue + Me patterns we had not used, a blanket and a throw; both were inside." },
                projects: { "throw": 1 } };
   var MODES = [["size", "From a size"], ["swatch", "From my swatch"], ["swap", "Swap a pattern's yarn"]];
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
