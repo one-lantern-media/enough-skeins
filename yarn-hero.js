@@ -26,7 +26,7 @@
     var c0 = q.craft === "crochet" ? "crochet" : "knit";
     host.innerHTML = '<form class="es-sent" novalidate>I’m making a <span class="es-pick"><select aria-label="Project">' + opts(P, p0) +
       '</select></span> and I <span class="es-pick"><select aria-label="Knit or crochet">' + opts(C, c0) +
-      '</select></span>.<button class="es-go" type="submit">Show my estimate</button></form>';
+      '</select></span>.<button class="es-go" type="submit">Work it out</button></form>';
     var f = host.querySelector("form"), sel = f.querySelectorAll("select");
     f.addEventListener("submit", function (e) { e.preventDefault(); apply(sel[0].value, sel[1].value); });
   }
