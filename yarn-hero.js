@@ -22,7 +22,7 @@
     if (host.getAttribute("data-es-ready")) return;
     host.setAttribute("data-es-ready", "1");
     var q = {}; try { q = Object.fromEntries(new URLSearchParams(location.search)); } catch (e) {}
-    var p0 = P.some(function (o) { return o[0] === q.project; }) ? q.project : "throw";
+    var p0 = P.some(function (o) { return o[0] === q.project; }) ? q.project : "blanket";
     var c0 = q.craft === "crochet" ? "crochet" : "knit";
     host.innerHTML = '<form class="es-sent" novalidate>I’m making a <span class="es-pick"><select aria-label="Project">' + opts(P, p0) +
       '</select></span> and I <span class="es-pick"><select aria-label="Knit or crochet">' + opts(C, c0) +

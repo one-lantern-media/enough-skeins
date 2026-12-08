@@ -62,3 +62,4 @@
 @media (max-width:760px){.es-tool{grid-template-columns:1fr}.es-result{position:static}}
 @media (max-width:380px){.es-2{grid-template-columns:1fr}}
 @media print{body.es-printing *{visibility:hidden}body.es-printing .es-result,body.es-printing .es-result *{visibility:visible}body.es-printing .es-result{position:absolute;left:0;top:0;width:100%;background:#fff;border:0}body.es-printing .es-actions,body.es-printing .es-unit{display:none}}
+.es-anchors{margin:12px 0 0;padding:12px 14px;border:1px solid var(--es-line);border-radius:12px;font-size:.92rem}.es-anchors p{margin:0 0 6px}.es-anchors ul{margin:0;padding-left:1.1em}.es-anchors li{margin:4px 0}
