@@ -316,6 +316,26 @@
       else if (t === $("pr")) { document.body.classList.add("es-printing"); window.print(); setTimeout(function () { document.body.classList.remove("es-printing"); }, 500); }
     });
     chips(); fillSizes(); fillVariants(); setMode("size");
+    // Homepage "Ways to work it out" cards (14 Dec 2026) link to #es-size, #es-swatch, #es-swap and #es-stripes:
+    // open that tab (stripes: 2 colors, in the size tab unless the swatch tab is open), then scroll to the calculator.
+    // Also runs on arrival from another page. Only the first calculator on a page answers.
+    if (!document.querySelector("[data-es-hash]")) {
+      host.setAttribute("data-es-hash", "1");
+      var goHash = function () {
+        var h = (location.hash.match(/^#es-(size|swatch|swap|stripes)$/) || [])[1]; if (!h) return;
+        if (h === "stripes") { if (mode === "swap") setMode("size"); if (k < 2) { k = 2; chips(); out(); } }
+        else setMode(h);
+        host.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+        var b = host.querySelector(h === "stripes" ? '[data-k="1"]' : '[data-mode="' + h + '"]');
+        if (b) setTimeout(function () { b.focus({ preventScroll: true }); }, 400);
+      };
+      goHash();
+      window.addEventListener("hashchange", goHash);
+      document.addEventListener("click", function (e) {   // a second click on the same card: the hash doesn't change
+        var a = e.target.closest && e.target.closest('a[href^="#es-"]');
+        if (a && a.getAttribute("href") === location.hash) goHash();
+      });
+    }
   });
 
   function groupLines() {
