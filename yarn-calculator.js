@@ -171,10 +171,10 @@
       "</fieldset></form>" +
       '<section class="es-result" aria-live="polite"><div class="es-tag"><span>Your estimate</span><button type="button" class="es-unit" aria-label="Switch yards and meters">yd / m</button></div><div id="' + id + 'out"></div>' +
       '<p class="es-lot">Before you buy, check the yardage your pattern states and the yarn\u2019s label, and buy all your skeins from the same dye lot so the color matches.</p>' +
-      '<div class="es-actions"><button type="button" class="es-btn" id="' + id + 'pr">Print shopping list</button><a class="es-link" href="/how-we-estimate">How we estimate</a></div></section>';
+      '<div class="es-actions"><button type="button" class="es-btn" id="' + id + 'pr" aria-describedby="' + id + 'ph">Print shopping list</button><a class="es-link" href="/how-we-estimate">How we estimate</a></div><p class="es-hint" id="' + id + 'ph">You can print the list once there\u2019s a skein count above.</p></section>';
 
     var $ = function (s) { return host.querySelector("#" + id + s); };
-    var craft = q.craft === "crochet" ? "crochet" : "knit", metric = false, mode = "size", k = 1, st = 1, cols = [0, 1, 2, 3, 4, 5];
+    var craft = q.craft === "crochet" ? "crochet" : "knit", metric = false, mode = "size", k = 1, st = 1, cols = [0, 1, 2, 3, 4, 5], list = null;
     if (LN && LINES[LN]) $("y").value = LN;
     host.querySelectorAll("[data-craft]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.getAttribute("data-craft") === craft)); });
 
@@ -242,7 +242,45 @@
       return '<figure class="es-prev"><div class="es-blk" style="width:' + W + "px;height:" + H + "px;background:linear-gradient(180deg," + g.join(",") + ')"></div><figcaption>' + fmt(w) + " &times; " + fmt(l) + " in, drawn to scale</figcaption></figure>";
     }
     function waitMsg(y) { return y && !y.picked ? "Choose the size or colorway above." : 'Choose your yarn, or pick "My own yarn".'; }
+    // Shopping list (21 Dec 2026): draw() leaves the figures in `list` only when there is a skein count, so the button can't print an empty list.
     function out() {
+      list = null; draw();
+      $("pr").disabled = !list; $("ph").hidden = !!list;
+    }
+    function listHTML() {
+      var o = list, y = o.y, own = $("y").value === "own", p = $("p").value, w = n($("w").value), l = n($("l").value), u = metric ? "m" : "yd", x = " &times; ";
+      var L = function (v) { return fmt(metric ? ES.m(v) : v); }, up = function (v) { return Math.ceil((metric ? v * 0.9144 : v) - 1e-9).toLocaleString("en-US"); };
+      var wt = own && mode !== "size" ? "" : CLS[y.cls][1];   // the label's weight class is only asked for in "From a size"
+      var proj = mode === "swap" ? "A pattern that calls for " + n($("pb").value).toLocaleString("en-US") + x + L(n($("py").value)) + " " + u :
+        (p === "custom" ? "Flat project" : SIZES[p].label) + ", " + (p === "hat" ? w + " in around" + x + l + " in tall" : p === "sweater" ? w + " in finished chest, " + l + " in body length" : w + x + l + " in") + (mode === "size" ? ", " + craft : "");
+      if (k > 1 && mode !== "swap") proj += ", " + k + " colors";
+      if (st > 1 && mode !== "swatch") proj += ", " + st + " strands held together";
+      var row = function (name, sk) { return '<tr><td><i></i></td><td>' + name + '</td><td class="es-lq">' + sk + "</td><td></td><td></td></tr>"; }, rows = "";
+      for (var i = 0; i < o.k; i++) rows += row(o.k > 1 ? "Color " + (i + 1) : "Color", range(o.per[0], o.per[1]));
+      var each = up(o.hi / o.k);
+      return '<div class="es-ltop"><b class="es-lh">Yarn shopping list</b><span>' + new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + "</span></div>" +
+        "<dl><dt>Project</dt><dd>" + proj + "</dd><dt>Yarn</dt><dd>" + (own ? '<span class="es-lown">My own yarn:</span>' + (wt ? " " + wt : "") : "<b>" + esc(y.name) + "</b>, " + wt) + "</dd>" +
+        "<dt>Each skein</dt><dd>" + L(y.yd) + " " + u + (y.g ? ", " + fmt(y.g) + " g" : "") + "</dd><dt>In all</dt><dd>" + L(o.lo) + (o.hi > o.lo ? "&ndash;" + L(o.hi) : "") + " " + u + "</dd></dl>" +
+        '<table><thead><tr><th>Got it</th><th>Color name or number</th><th>Skeins</th><th>Dye lot</th><th>Price each</th></tr></thead><tbody>' + rows + row("Spare, if you want it", o.buffer) + "</tbody></table>" +
+        '<div class="es-lw"><span>Store</span><span>Total $</span></div>' +
+        '<div class="es-lk"><p><b>Before you pay:</b> ' + (o.k > 1 ? "for each color, check" : "check") + " that every label shows the same dye lot.</p>" +
+        "<p><b>Yarn out of stock?</b> Look for another " + (wt ? wt.split(" ")[0] + " yarn" : "yarn of the same weight") + ". You need " + (o.hi > o.lo ? "up to " : "about ") + each + " " + u + (o.k > 1 ? " of each color" : "") + ": divide " + each + " by the " + (metric ? "meters" : "yards") + " on the new label and round up.</p>" +
+        (o.rough ? "<p><b>Rough guide:</b> this size is " + o.rough + " than any maker pattern we tested this yarn weight against.</p>" : "") + "</div>" +
+        '<p class="es-lf">Estimate from enoughskeins.com. Check it against your pattern before you buy.</p>';
+    }
+    // The list is its own block at the end of <body>, seen only on paper. The class stays on until the next tap or key,
+    // because phones return from print() before the page has been drawn.
+    function printList() {
+      if (!list) return;
+      var b = document.getElementById("es-list");
+      if (!b) { b = document.createElement("div"); b.id = "es-list"; document.body.appendChild(b); }
+      b.innerHTML = listHTML();
+      document.body.classList.add("es-printing");
+      var done = function () { document.body.classList.remove("es-printing"); document.removeEventListener("pointerdown", done, true); document.removeEventListener("keydown", done, true); };
+      document.addEventListener("pointerdown", done, true); document.addEventListener("keydown", done, true);
+      window.print();
+    }
+    function draw() {
       var box = $("out"), Y = function (x) { return fmt(metric ? ES.m(x) : x); }, u = metric ? "m" : "yd", y = yarn(), h = "";
       var p = $("p").value, w = n($("w").value), l = n($("l").value);
       if (mode === "swap") {
@@ -254,11 +292,11 @@
         h += '<p class="es-sub">of ' + esc(y.name) + (st > 1 ? ". With " + st + " strands held together, you'll use " + Y(s.yards) + " " + u + " in all, " + st + " times the pattern's " + Y(b * py) + " " + u + "." : ". The pattern uses " + Y(s.yards) + " " + u + " in all.") + "</p>" + balls([{ lo: s.sk, hi: s.sk, c: cols[0] }], s.buffer);
         h += '<p class="es-buf">Buffer: add ' + s.buffer + " more skein" + (s.buffer > 1 ? "s" : "") + " if you want spare yarn for swatching or a longer border.</p>";
         h += '<details class="es-how"><summary>How this was worked out</summary><p>' + fmt(b) + " &times; " + fmt(py) + " yd" + (st > 1 ? " &times; " + st + " strands" : "") + " = " + fmt(s.yards) + " yd, divided by " + fmt(y.yd) + " yd per skein and rounded up. " + y.src + " This assumes your yarn is the same weight as the pattern's and you work to the pattern's gauge.</p></details>";
-        box.innerHTML = h; return;
+        box.innerHTML = h; list = { y: y, lo: s.yards, hi: s.yards, k: 1, per: [s.sk, s.sk], buffer: s.buffer }; return;
       }
       if (!(w > 0 && l > 0)) { box.innerHTML = '<p class="es-wait">Enter a size to see an estimate.</p>'; return; }
       if (!y) { box.innerHTML = preview(p, w, l) + '<p class="es-wait">' + waitMsg(y) + "</p>"; return; }
-      var ydLo, ydHi, note, flag = "", span = "";
+      var ydLo, ydHi, note, flag = "", span = "", rough = "";
       if (mode === "swatch") {
         var r2 = ES.fromSwatch({ project: p, w: w, l: l, sw: n($("sw").value), sh: n($("sh").value), sg: n($("sg").value), yd: y.yd, g: y.g });
         if (!r2) { box.innerHTML = preview(p, w, l) + '<p class="es-wait">' + (!y.picked ? waitMsg(y) : !(n($("sw").value) && n($("sh").value) && n($("sg").value)) ? "Enter your swatch's size and weight." : $("y").value !== "own" && !y.g ? "The maker\u2019s page gives no grams for this yarn. Pick \u201cMy own yarn\u201d and enter the yards and grams from your label." : "Add yards and grams per skein from the label.") + "</p>"; return; }
@@ -280,7 +318,8 @@
         ydLo = r.ydLo; ydHi = r.ydHi;
         note = fmt(r.area) + " sq in of fabric &times; " + r.dLo.toFixed(2) + "&ndash;" + r.dHi.toFixed(2) + " yd per sq in per strand for #" + y.cls + " weight, " + craft + (st > 1 ? ", &times; " + st + " strands" : "") + ". " + G.note + " " + y.src;
         var SP = (ES.SPANS || {})[cell];
-        if (SP && (r.area > SP[1] || r.area < SP[0])) span = '<p class="es-per">This size is ' + (r.area > SP[1] ? "bigger" : "smaller") + " than any maker pattern we tested this yarn weight against, so treat the range as a rough guide.</p>";
+        if (SP && (r.area > SP[1] || r.area < SP[0])) rough = r.area > SP[1] ? "bigger" : "smaller";
+        if (rough) span = '<p class="es-per">This size is ' + rough + " than any maker pattern we tested this yarn weight against, so treat the range as a rough guide.</p>";
         if (G.anchors) flag = '<div class="es-anchors"><p>' + G.anchors[0] + "</p><ul>" + G.anchors.slice(1).map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ul></div>";
       }
       h += preview(p, w, l);
@@ -295,6 +334,7 @@
         h += balls([{ lo: lo, hi: hi, c: cols[0], k: k }], buffer);
         if (k > 1) h += '<p class="es-per">The top of the range includes up to ' + (k - 1) + " extra skein" + (k > 2 ? "s" : "") + " for " + k + " colors, because each color is bought in whole skeins. If the stripes share the yarn evenly, that's about <b>" + range(sp.per[0], sp.per[1]) + "</b> of each.</p>";
         h += '<p class="es-buf">Buffer: add ' + buffer + " more skein" + (buffer > 1 ? "s" : "") + " if you want spare yarn for swatching or a longer border.</p>";
+        list = { y: y, lo: ydLo, hi: ydHi, k: k, per: k > 1 ? sp.per : [lo, hi], buffer: buffer, rough: rough };
       }
       h += span;
       h += '<details class="es-how"><summary>How this was worked out</summary><p>' + note + (k > 1 && y.yd ? " Up to " + (k - 1) + " more skein" + (k > 2 ? "s" : "") + " added at the top for " + k + " colors." : "") + "</p></details>" + flag;
@@ -313,7 +353,7 @@
       else if (t.hasAttribute("data-k")) { k = Math.max(1, Math.min(6, k + +t.getAttribute("data-k"))); chips(); out(); }
       else if (t.hasAttribute("data-chip")) { var i = +t.getAttribute("data-chip"); cols[i] = (cols[i] + 1) % NPAL; chips(); out(); }
       else if (t.classList.contains("es-unit")) { metric = !metric; out(); }
-      else if (t === $("pr")) { document.body.classList.add("es-printing"); window.print(); setTimeout(function () { document.body.classList.remove("es-printing"); }, 500); }
+      else if (t === $("pr")) printList();
     });
     chips(); fillSizes(); fillVariants(); setMode("size");
     // Homepage "Ways to work it out" cards (14 Dec 2026) link to #es-size, #es-swatch, #es-swap and #es-stripes:
